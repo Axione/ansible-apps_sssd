@@ -13,85 +13,12 @@
   ansible.builtin.package:
     name: "{{ sssd_pkg }}"
     state: present
-  register: __pkg_result
+  register: __sssd_pkg
   retries: 12
   delay: 10
-  until: __pkg_result is success
+  until: __sssd_pkg is success
 
-- name: "Import tasks for debian"
-  ansible.builtin.include_tasks: setup-debian.yml
-  when: ansible_facts.os_family == 'Debian'
-
-- name: "Import tasks for redhat"
-  ansible.builtin.include_tasks: setup-redhat.yml
-  when: ansible_facts.os_family == 'RedHat'
-
-- name: "Disable sssd sockets"
-  ansible.builtin.service:
-    name: "{{ item }}"
-    state: stopped
-    enabled: false
-  with_items:
-    - "{{ sssd_svc_socket_disable }}"
-  when:
-    - sssd_svc_socket_disable is defined
-    - sssd_svc_socket_disable | length > 0
-  notify: Restart sssd
-
-- name: "Configuring sssd"
-  ansible.builtin.template:
-    src: sssd.conf.j2
-    dest: /etc/sssd/sssd.conf
-    owner: root
-    group: "{{ sssd_conf_group }}"
-    mode: "{{ sssd_conf_mode }}"
-    backup: true
-  # The file contains the password of the bind account
-  diff: false
-  become: true
-  when:
-    - sssd_conf_domains is defined
-    - sssd_conf_domains | length > 0
-  notify: Restart sssd
-
-- name: Ensure override directory exists
-  ansible.builtin.file:
-    path: /etc/systemd/system/sssd.service.d
-    state: directory
-    owner: root
-    group: root
-    mode: '0755'
-  when:
-    - sssd_svc_override| bool
-
-- name: Deploy override.conf for sssd
-  ansible.builtin.copy:
-    dest: /etc/systemd/system/sssd.service.d/override.conf
-    owner: root
-    group: root
-    mode: '0644'
-    content: "{{ sssd_svc_override_content }}"
-  notify:
-    - Reload systemd
-    - Restart sssd
-  when:
-    - sssd_svc_override| bool
-
-# Without configuration, systemd skips the start of sssd
-- name: "Search sssd configuration"
-  ansible.builtin.find:
-    paths: [/etc/sssd, /etc/sssd/conf.d]
-    patterns: "*.conf"
-  register: __sssd_configuration
-
-- name: "Enable and start sssd"
-  ansible.builtin.service:
-    name: sssd
-    enabled: true
-    daemon_reload: true
-    state: "{{ 'started' if __sssd_configuration.matched > 0 else omit }}"
-  when: sssd_svc_start | bool
-
-- name: "Import tasks for nsswitch on debian"
-  ansible.builtin.include_tasks: nsswitch-debian.yml
-  when: ansible_facts.os_family == 'Debian'
+# In check mode, there is nothing to configure before the first install
+- name: "Configure sssd"
+  ansible.builtin.include_tasks: configure.yml
+  when: not (ansible_check_mode and __sssd_pkg is changed)

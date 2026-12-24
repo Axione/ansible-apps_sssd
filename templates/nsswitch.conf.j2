@@ -3,3 +3,8 @@
 {% for k,v in sssd_nssswitch_config.items() %}
 {{ k }}: {{ v }}
 {% endfor %}
+{# Same condition as the "Add sudoers on nsswitch" task, which would add this line again at each run #}
+{% if 'sudoers' not in sssd_nssswitch_config and ansible_facts.distribution_release == 'trixie' and _sssd_sudo | bool
+      and sssd_svc_start | bool and sssd_conf_domains | default([]) | length > 0 %}
+sudoers:        files sss
+{% endif %}
