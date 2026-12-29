@@ -5,12 +5,15 @@ sssd_svc_start: true
 sssd_umask: "027"
 
 # false when another role manages PAM (ansible-system_pam): authselect and /etc/pam.d are left untouched,
-# sssd_create_homedir, sssd_umask and sssd_change_umask are then ignored
+# sssd_create_homedir, sssd_umask, sssd_homedir_umask and sssd_change_umask are then ignored
 sssd_manage_pam: true
 
 ## Debian only
 sssd_create_homedir: true
 sssd_change_umask: false
+# umask of the home directories, between quotes ("077"), also set on the pam_mkhomedir line written by another tool (FreeIPA client).
+# Empty: sssd_umask for the line of the role, the other lines are left untouched
+sssd_homedir_umask: ""
 
 # disable socket if we prefer manage then inside sssd.conf
 sssd_svc_socket_disable: []
@@ -102,12 +105,10 @@ sssd_conf_mode: >-
 #       ldap_tls_reqcert = never
 # sssd_conf_sssd: |
 #   services = nss, pam, ssh, sudo, ifp
-#   config_file_version = 2
 #   domains = ldap1, ldap2
 #   timeout = 10
 #   debug_level = 1
 # sssd_conf_pam: |
-#   reconnection_retries = 3
 #   offline_credentials_expiration = 0
 #   offline_failed_login_attempts = 0
 #   offline_failed_login_delay = 5

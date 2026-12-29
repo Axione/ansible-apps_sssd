@@ -61,6 +61,21 @@
         grep -Eq 'pam_sss' /etc/pam.d/common-auth /etc/pam.d/system-auth 2>/dev/null
       changed_when: false
 
+    - name: Check the home folders are private
+      ansible.builtin.shell: |
+        set -eo pipefail
+        # The options of the role must survive the next run of pam-auth-update
+        pam-auth-update --package
+        ! grep pam_mkhomedir /etc/pam.d/common-session | grep -v 'umask=077'
+        su -l homeuser -c true
+        stat -c %a /home/homeuser
+      args:
+        executable: /bin/bash
+      register: __sssd_home
+      changed_when: false
+      failed_when: __sssd_home.rc != 0 or __sssd_home.stdout_lines | last != '700'
+      when: ansible_facts.os_family == 'Debian'
+
     - name: Check sudo works
       ansible.builtin.command: sudo -n id -u
       changed_when: false

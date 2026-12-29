@@ -66,8 +66,9 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 | `sssd_unset_apparmor` | `false` | Debian family: disable the AppArmor profile of sssd. |
 | `sssd_svc_start` | `true` | Enable, start and restart the service. When false, the role never starts it. |
 | `sssd_umask` | `027` | Debian family: umask for `pam_mkhomedir` and `pam_umask`. |
+| `sssd_homedir_umask` | `""` | Debian family: umask of the home directories, octal number between quotes (for example `"077"`), set on every `pam_mkhomedir` line of `common-session`, including the one of the FreeIPA client. Empty: `sssd_umask` for the line of the role, the other lines are left untouched. |
 | `sssd_create_homedir` | `true` | Create the home directory at first login (`pam_mkhomedir`, or `with-mkhomedir` feature of authselect). |
-| `sssd_manage_pam` | `true` | Configure PAM: `common-session` on the Debian family, authselect on the RedHat family. Set it to false when another role does it, for example `ansible-system_pam`: `sssd_create_homedir`, `sssd_umask` and `sssd_change_umask` are then ignored. |
+| `sssd_manage_pam` | `true` | Configure PAM: `common-session` on the Debian family, authselect on the RedHat family. Set it to false when another role does it, for example `ansible-system_pam`: `sssd_create_homedir`, `sssd_umask`, `sssd_homedir_umask` and `sssd_change_umask` are then ignored. |
 | `sssd_change_umask` | `false` | Debian family: set `sssd_umask` for all sessions with `pam_umask`. |
 | `sssd_svc_socket_disable` | `[]` | `sssd-*.socket` units to disable, for services listed in the `services` option of sssd.conf. Their failed state is cleared. Each socket must exist: `sssd-pam-priv.socket` is gone since sssd 2.10 (Debian 13, Ubuntu 26.04, EL 10). Before, disable it together with `sssd-pam.socket`: each one starts the other. |
 | `sssd_svc_override` | `true` | Install a systemd override for sssd. Setting it back to false does not remove it. |
@@ -93,6 +94,8 @@ Internal variables: `sssd_pkg`, packages to install (`vars/debian.yml`, `vars/re
 > Keep `ldap_default_authtok` and other secrets in a vault. A backup of sssd.conf is left in `/etc/sssd` at each change.
 >
 > Since Debian 13 and Ubuntu 26.04, sudo stops working when nsswitch.conf uses `sss` for sudoers while sssd is not running. The role adds it only if `sssd_conf_sssd` mentions the `sudo` service, once sssd is started, but the same happens later if sssd is stopped or its configuration is wrong: keep a root access which does not depend on sudo.
+>
+> Debian 11 and 12: the `pam_mkhomedir` line of pam-auth-update has no umask, and `/etc/login.defs` is ignored (Debian 11) or gives 022 (Debian 12): the home directories are readable by everyone unless `sssd_homedir_umask` is set. The existing directories are never changed.
 >
 > On RedHat-family systems, another authselect profile is replaced by `sssd`; the features already enabled in the `sssd` profile are kept.
 >

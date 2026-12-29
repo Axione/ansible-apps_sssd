@@ -20,6 +20,17 @@
         name: sssduser
         uid: 4242
 
+    # As the FreeIPA client does
+    - name: Enable the creation of the home folders
+      ansible.builtin.command: pam-auth-update --enable mkhomedir
+      changed_when: true
+      when: ansible_facts.os_family == 'Debian'
+
+    - name: Create a user without home folder
+      ansible.builtin.user:
+        name: homeuser
+        create_home: false
+
     # As the FreeIPA client does: with this file, the sockets of sssd fail when the package starts them
     - name: Create the sssd folder before the package
       ansible.builtin.file:

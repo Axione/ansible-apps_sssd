@@ -1,9 +1,20 @@
 ---
+# Without quotes, YAML reads 077 as an octal number and 63 would be written; an empty umask gives 0777 directories
+- name: "DEBIAN | Check umask of the homedirs"
+  ansible.builtin.assert:
+    that:
+      - sssd_homedir_umask is string
+      - sssd_homedir_umask is match('^[0-7]{3,4}$')
+    fail_msg: 'sssd_homedir_umask must be a quoted octal number, for example "077"'
+  when:
+    - sssd_manage_pam | bool
+    - sssd_homedir_umask | default('', true) | string | length > 0
+
 - name: "DEBIAN | Create homedir automatically"
   ansible.builtin.lineinfile:
     path: "/etc/pam.d/common-session"
     regexp: "^session required(.*)pam_mkhomedir.so(.*)$"
-    line: "session required        pam_mkhomedir.so skel=/etc/skel/ umask={{ sssd_umask }}"
+    line: "session required        pam_mkhomedir.so skel=/etc/skel/ umask={{ sssd_homedir_umask | default(sssd_umask, true) }}"
     insertbefore: "^session(.*)default"
     state: present
   when:
@@ -11,6 +22,17 @@
     - sssd_create_homedir is defined
     - sssd_create_homedir|bool
   notify: Restart sssd
+
+# Line of pam-auth-update, enabled by the FreeIPA client: without umask, the home folders of Debian 11 and 12
+# are readable by everyone. pam-auth-update keeps the options added to its lines
+- name: "DEBIAN | Set umask of the created homedirs"
+  ansible.builtin.replace:
+    path: "/etc/pam.d/common-session"
+    regexp: '^(session[ \t]+\S+[ \t]+pam_mkhomedir\.so\b.*?)([ \t]+umask=\S*)?[ \t]*$'
+    replace: '\1 umask={{ sssd_homedir_umask }}'
+  when:
+    - sssd_manage_pam | bool
+    - sssd_homedir_umask | default('', true) | string | length > 0
 
 - name: "DEBIAN | Change default umask"
   ansible.builtin.lineinfile:
