@@ -17,7 +17,17 @@
   when:
     - sssd_svc_socket_disable is defined
     - sssd_svc_socket_disable | length > 0
+  register: __sssd_sockets
   notify: Restart sssd
+
+# They fail when the package starts them while sssd.conf lists the same services. Stopping them is not enough: they would
+# stay in the failed state until the next reboot
+- name: "Clear the failed state of the disabled sockets"
+  ansible.builtin.command: "systemctl reset-failed {{ item.item }}"
+  loop: "{{ __sssd_sockets.results | default([]) | selectattr('status.ActiveState', 'defined') | selectattr('status.ActiveState', 'equalto', 'failed') }}"
+  loop_control:
+    label: "{{ item.item }}"
+  changed_when: true
 
 - name: "Configuring sssd"
   ansible.builtin.template:

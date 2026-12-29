@@ -10,6 +10,9 @@ _sssd_pkg_base:
   - libpam-sss
   - libnss-sss
 
-# On Debian 13 sudo depends on sssd once this package is installed (see tasks/sudo-debian-13.yml):
-# only when the sudo service is requested in sssd.conf
-_sssd_sudo: "{{ ansible_facts.distribution_release != 'trixie' or 'sudo' in sssd_conf_sssd | default('', true) }}"
+# Since Debian 13 and Ubuntu 26.04, sudo depends on sssd once libsss-sudo is installed (see tasks/sudo-debian-13.yml)
+_sssd_sudo_strict: >-
+  {{ ansible_facts.distribution_major_version | int >= (26 if ansible_facts.distribution == 'Ubuntu' else 13) }}
+
+# There, only when the sudo service is requested in sssd.conf
+_sssd_sudo: "{{ not (_sssd_sudo_strict | bool) or 'sudo' in sssd_conf_sssd | default('', true) }}"

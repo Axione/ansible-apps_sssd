@@ -1,11 +1,11 @@
 ---
-# sudo refuses to run on Debian 13 if this line contains "sss" and sssd is stopped
-- name: Remove sudoers line from nsswitch on Debian 13
+# sudo refuses to run since Debian 13 and Ubuntu 26.04 if this line contains "sss" and sssd is stopped
+- name: Remove sudoers line from nsswitch
   ansible.builtin.lineinfile:
     path: /etc/nsswitch.conf
     regexp: '^sudoers:.*\bsss\b'
     state: absent
-  when: ansible_facts.distribution_release == "trixie"
+  when: _sssd_sudo_strict | default(false) | bool
 
 - name: Stop sssd service
   ansible.builtin.systemd:

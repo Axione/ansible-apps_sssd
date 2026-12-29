@@ -19,3 +19,25 @@
       ansible.builtin.user:
         name: sssduser
         uid: 4242
+
+    # As the FreeIPA client does: with this file, the sockets of sssd fail when the package starts them
+    - name: Create the sssd folder before the package
+      ansible.builtin.file:
+        path: /etc/sssd
+        state: directory
+        mode: '0700'
+      when: ansible_facts.distribution_release == 'bookworm'
+
+    - name: Create a configuration before the package
+      ansible.builtin.copy:
+        dest: /etc/sssd/sssd.conf
+        mode: '0600'
+        content: |
+          [sssd]
+          services = nss, pam, sudo
+          domains = local
+          [domain/local]
+          id_provider = proxy
+          proxy_lib_name = files
+          proxy_pam_target = sssd-shadowutils
+      when: ansible_facts.distribution_release == 'bookworm'

@@ -1,16 +1,16 @@
 ---
-# On Debian 13, sudo refuses to run when the sudoers line of nsswitch.conf contains "sss" and sssd is not running:
-# the tasks following the installation would fail. The line comes from libnss-sudo ("files"), then libsss-sudo adds
-# "sss" to it. Without this line sudo reads the files only and libsss-sudo adds nothing.
-# nsswitch-debian.yml writes it back once sssd is running.
-- name: "DEBIAN13 | Gather package facts"
+# Since Debian 13 and Ubuntu 26.04, sudo refuses to run when the sudoers line of nsswitch.conf contains "sss" and sssd is
+# not running: the tasks following the installation would fail. The line comes from libnss-sudo ("files"), then
+# libsss-sudo adds "sss" to it, but not when there is no space after "sudoers:". sudo reads both forms.
+# nsswitch-debian.yml writes the usual line once sssd is running.
+- name: "SUDO | Gather package facts"
   ansible.builtin.package_facts:
     manager: auto
 
-- name: "DEBIAN13 | Prevent libsss-sudo from changing nsswitch"
+- name: "SUDO | Prevent libsss-sudo from changing nsswitch"
   when: "'libsss-sudo' not in ansible_facts.packages"
   block:
-    - name: "DEBIAN13 | Install libnss-sudo"
+    - name: "SUDO | Install libnss-sudo"
       ansible.builtin.apt:
         name: libnss-sudo
         state: present
@@ -20,8 +20,10 @@
       delay: 10
       until: __pkg_result is success
 
-    - name: "DEBIAN13 | Remove default sudoers line from nsswitch"
+    - name: "SUDO | Write the sudoers line of nsswitch without space"
       ansible.builtin.lineinfile:
         path: /etc/nsswitch.conf
-        regexp: '^sudoers:\s+files\s*$'
-        state: absent
+        regexp: '^sudoers:\s*files\s*$'
+        line: "sudoers:files"
+      # In check mode, the line does not exist before the installation of libnss-sudo
+      when: not (ansible_check_mode and __pkg_result is changed)

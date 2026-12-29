@@ -10,21 +10,22 @@
   when: sssd_nssswitch_config is defined and sssd_nssswitch_config | length > 0
   notify: Restart sssd
 
-- name: "DEBIAN13 | Search sudoers line in nsswitch"
+- name: "SUDO | Search sudoers line in nsswitch"
   ansible.builtin.command: grep '^sudoers:' /etc/nsswitch.conf
   register: __sssd_sudoers
   changed_when: false
   failed_when: false
   check_mode: false
 
-# Removed by sudo-debian-13.yml. sudo does not work on Debian 13 with this line if sssd is not running.
-- name: "DEBIAN13 | Add sudoers on nsswitch"
+# Changed by sudo-debian-13.yml. sudo does not work with this line if sssd is not running.
+- name: "SUDO | Add sudoers on nsswitch"
   ansible.builtin.lineinfile:
     path: /etc/nsswitch.conf
+    regexp: '^sudoers:files$'
     line: "sudoers:        files sss"
   when:
-    - ansible_facts.distribution_release == 'trixie'
+    - _sssd_sudo_strict | bool
     - _sssd_sudo | bool
-    - __sssd_sudoers.stdout | length == 0
+    - __sssd_sudoers.stdout in ['', 'sudoers:files']
     - sssd_svc_start | bool
     - sssd_conf_domains is defined and sssd_conf_domains | length > 0

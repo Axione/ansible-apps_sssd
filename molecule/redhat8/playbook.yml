@@ -17,6 +17,7 @@
       ansible.builtin.include_role:
         name: ansible-apps_sssd
       vars:
+        sssd_svc_socket_disable: "{{ ['sssd-nss.socket', 'sssd-pam.socket', 'sssd-sudo.socket'] + (['sssd-pam-priv.socket'] if ansible_facts.distribution_major_version | int in [8, 9, 11, 12, 22, 24] else []) }}"
         sssd_conf_sssd: |
           services = nss, pam, sudo
           domains = ldap1, local

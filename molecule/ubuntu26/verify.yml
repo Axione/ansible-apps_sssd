@@ -18,6 +18,13 @@
         systemctl is-active oddjobd
       changed_when: false
 
+    - name: Check the disabled sockets are not in the failed state
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+      register: __sssd_socket
+      failed_when: __sssd_socket.status.ActiveState == 'failed' or __sssd_socket.status.UnitFileState != 'disabled'
+      loop: [sssd-nss.socket, sssd-pam.socket, sssd-sudo.socket]
+
     - name: Get a user from sssd
       ansible.builtin.command: getent -s sss passwd sssduser
       register: __sssd_user

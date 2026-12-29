@@ -6,7 +6,7 @@
 - name: "Keep sudo usable during the installation"
   ansible.builtin.include_tasks: sudo-debian-13.yml
   when:
-    - ansible_facts.distribution_release == "trixie"
+    - _sssd_sudo_strict | default(false) | bool
     - _sssd_sudo | bool
 
 - name: "Install requirements"
